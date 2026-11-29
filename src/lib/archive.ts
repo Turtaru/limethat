@@ -308,9 +308,9 @@ export class Archive {
     progress.phase = 'reading';
     report();
     const readingStart = performance.now();
-    for (let index = 0; index < handles.length; index += 8) {
+    for (let index = 0; index < handles.length; index += 32) {
       const batchStart = performance.now();
-      const batch = await Promise.all(handles.slice(index, index + 8).map(async handle => {
+      const batch = await Promise.all(handles.slice(index, index + 32).map(async handle => {
         const name = handle.name;
         const path = `moments/${name}`;
         try {

@@ -26,7 +26,7 @@
       <dt>Event files found</dt><dd>{progress.total}{progress.phase === 'enumerating' ? ' (still counting)' : ''}</dd>
       <dt>Folder listing</dt><dd>{seconds(progress.enumerationMs)}</dd>
       <dt>Reading and parsing</dt><dd>{seconds(progress.readingMs)}</dd>
-      <dt>Slowest batch (up to 8 files)</dt><dd>{seconds(progress.slowestBatchMs)}</dd>
+      <dt>Slowest batch (up to 32 files)</dt><dd>{seconds(progress.slowestBatchMs)}</dd>
       <dt>Unreadable event files</dt><dd>{progress.unreadable}</dd>
     </dl>
     <p class="ui-muted">Timings cover archive loading, not list rendering. Take a screenshot here if loading stalls. No file names or contents are shown.</p>
