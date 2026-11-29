@@ -10,6 +10,7 @@ export class ListNavigation {
   private tabs = new Map<string, string>();
   private origins = new SvelteMap<string, string>();
   private pending: { url: string; origin?: string } | null = null;
+  private current: NavigationEntry | null = null;
 
   reset(): void {
     this.scope = Math.random().toString(36);
@@ -17,6 +18,7 @@ export class ListNavigation {
     this.tabs.clear();
     this.origins.clear();
     this.pending = null;
+    this.current = null;
   }
 
   private entry(url: string): NavigationEntry | undefined {
@@ -63,13 +65,15 @@ export class ListNavigation {
 
   arrive(url: string): NavigationEntry {
     const saved = this.entry(url);
-    const origin = this.pending?.url === url ? this.pending.origin : saved?.origin;
+    const editorReturn = this.current?.url === `${url}/edit` || url === `${this.current?.url}/edit`;
+    const origin = this.pending?.url === url ? this.pending.origin : saved ? saved.origin : editorReturn ? this.current?.origin : undefined;
     this.pending = null;
     if (origin) this.origins.set(url, origin);
     else this.origins.delete(url);
     const tab = this.tab(url);
     if (tab) this.tabs.set(tab, url);
     const entry = { scope: this.scope, url, position: this.position(url), origin, focusHref: saved?.focusHref };
+    this.current = entry;
     this.write(entry);
     return entry;
   }

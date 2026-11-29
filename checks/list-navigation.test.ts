@@ -56,6 +56,42 @@ test('history entries restore their own position and origin, not the latest visi
   }
 });
 
+for (const [list, detail] of [
+  ['#/labels/family?q=summer', '#/events/one'],
+  ['#/labels?q=family', '#/labels/family'],
+  ['#/events?q=summer', '#/events/one'],
+]) {
+  test(`editing ${detail} preserves its originating list ${list}`, () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'history');
+    const history = { state: null as Record<string, unknown> | null, replaceState(state: Record<string, unknown>) { this.state = state; } };
+    Object.defineProperty(globalThis, 'history', { configurable: true, value: history });
+    try {
+      const navigation = new ListNavigation();
+      navigation.prepare(list, detail);
+      navigation.arrive(detail);
+      const detailEntry = history.state;
+      for (let visit = 0; visit < 2; visit++) {
+        history.state = null;
+        navigation.arrive(`${detail}/edit`);
+        assert.equal(navigation.origin(`${detail}/edit`, '#/events'), list);
+        history.state = null;
+        navigation.arrive(detail);
+        assert.equal(navigation.origin(detail, '#/events'), list);
+      }
+      history.state = detailEntry;
+      navigation.arrive(detail);
+      assert.equal(navigation.origin(detail, '#/events'), list);
+      navigation.prepare('#/events', detail);
+      history.state = null;
+      navigation.arrive(detail);
+      assert.equal(navigation.origin(detail, '#/events'), '#/events');
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'history', original);
+      else Reflect.deleteProperty(globalThis, 'history');
+    }
+  });
+}
+
 test('search replaces only the current entry and discards its old position', () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'history');
   const history = { state: { unrelated: true } as Record<string, unknown>, replaceState(state: Record<string, unknown>) { this.state = state; } };
