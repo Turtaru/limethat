@@ -3,7 +3,7 @@
   import { useSession } from './session.svelte';
   import { pwa } from './pwa.svelte';
   import LoadingDetails from './LoadingDetails.svelte';
-  let { compact = false, welcome = false }: { compact?: boolean; welcome?: boolean } = $props();
+  let { compact = false, welcome = false, loadingDetails = true }: { compact?: boolean; welcome?: boolean; loadingDetails?: boolean } = $props();
   const session = useSession();
   const workspace = session.workspace;
   const busy = $derived(!!workspace.operation || session.pendingSaves.size > 0 || pwa.activating);
@@ -26,7 +26,7 @@
     {/if}
     {#if workspace.state === 'permission-required'}<Button disabled={busy} onclick={() => workspace.reconnect()}>Reconnect</Button>{/if}
   </div>
-  {#if !welcome}
+  {#if !welcome && loadingDetails}
     <Button aria-expanded={showDetails} onclick={() => { showDetails = !showDetails; }}>{showDetails ? 'Hide loading details' : 'Show loading details'}</Button>
     {#if showDetails}<LoadingDetails />{/if}
   {/if}

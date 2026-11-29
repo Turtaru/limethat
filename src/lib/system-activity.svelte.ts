@@ -7,7 +7,6 @@ export type ActivityIssue = { key: string; message: string; level: 'warning' | '
 
 /** Keeps this tab's operation history; progress updates replace state rather than producing log entries. */
 export class SystemActivity {
-  open = $state(false);
   entries = $state.raw<ActivityEntry[]>([]);
   issues = $state.raw<ActivityIssue[]>([]);
   private nextId = 0;

@@ -32,7 +32,7 @@
   onclose={() => { open = false; onclose?.(); }}>
   <header class="ui-dialog__header ui-stack">
     <div class="ui-toolbar">
-      <Button variant="quiet" disabled={!dismissible} onclick={() => { open = false; }}>{closeLabel}</Button>
+      <Button disabled={!dismissible} onclick={() => { open = false; }}>{closeLabel}</Button>
       {#if actions}{@render actions()}{/if}
     </div>
     <h2 class="ui-dialog__heading" id={titleId}>{title}</h2>

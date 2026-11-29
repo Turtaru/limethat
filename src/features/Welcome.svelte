@@ -70,7 +70,7 @@
     <p class="ui-muted ui-welcome-footer">Your folder is the archive. Limethat is the window into it.</p>
     <div class="ui-cluster ui-welcome-tools">
       <Button variant="quiet" aria-expanded={showDetails} onclick={() => { showDetails = !showDetails; }}>{showDetails ? 'Hide loading details' : 'Show loading details'}</Button>
-      <Button variant="quiet" onclick={() => { session.activity.open = true; }}>System activity</Button>
+      <a class="ui-button ui-button--quiet" href="#/activity">System activity</a>
     </div>
     {#if showDetails}<LoadingDetails />{/if}
   {/snippet}

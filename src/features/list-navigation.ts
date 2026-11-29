@@ -53,7 +53,8 @@ export class ListNavigation {
   prepare(from: string, to: string): void {
     const path = from.slice(1).split('?')[0];
     const detail = /^#\/(events|labels)\/[^/?]+$/.test(to) && !to.endsWith('/new');
-    this.pending = { url: to, origin: detail && listSelector(path) ? from : undefined };
+    const utility = to === '#/activity' || to === '#/settings/advanced';
+    this.pending = { url: to, origin: (utility && from !== to) || (detail && listSelector(path)) ? from : undefined };
   }
 
   position(url: string): ListPosition | undefined {

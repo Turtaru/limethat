@@ -75,3 +75,37 @@ test('search replaces only the current entry and discards its old position', () 
     else Reflect.deleteProperty(globalThis, 'history');
   }
 });
+
+test('utility pages return to their opener without changing tab destinations', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'history');
+  const history = { state: null as Record<string, unknown> | null, replaceState(state: Record<string, unknown>) { this.state = state; } };
+  Object.defineProperty(globalThis, 'history', { configurable: true, value: history });
+  try {
+    const navigation = new ListNavigation();
+    assert.equal(navigation.origin('#/activity', '#/settings'), '#/settings');
+    assert.equal(navigation.origin('#/settings/advanced', '#/settings'), '#/settings');
+    navigation.prepare('#/events?q=summer', '#/activity');
+    navigation.arrive('#/activity');
+    assert.equal(navigation.origin('#/activity', '#/settings'), '#/events?q=summer');
+    navigation.prepare('#/settings', '#/settings/advanced');
+    history.state = null;
+    navigation.arrive('#/settings/advanced');
+    assert.equal(navigation.origin('#/settings/advanced', '#/settings'), '#/settings');
+    const advancedEntry = history.state;
+    navigation.prepare('#/labels/family', '#/activity');
+    history.state = null;
+    navigation.arrive('#/activity');
+    assert.equal(navigation.origin('#/activity', '#/settings'), '#/labels/family');
+    history.state = advancedEntry;
+    navigation.arrive('#/settings/advanced');
+    assert.equal(navigation.origin('#/settings/advanced', '#/settings'), '#/settings');
+    assert.equal(navigation.destination('#/settings'), '#/settings');
+    navigation.prepare('#/activity', '#/activity');
+    history.state = null;
+    navigation.arrive('#/activity');
+    assert.equal(navigation.origin('#/activity', '#/settings'), '#/settings');
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'history', original);
+    else Reflect.deleteProperty(globalThis, 'history');
+  }
+});

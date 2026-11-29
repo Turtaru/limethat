@@ -11,9 +11,11 @@
   import { eventPhotoTransition, loadedThumbnails } from './features/event-photo-transition.svelte';
   import Labels from './features/Labels.svelte';
   import Settings from './features/Settings.svelte';
+  import AdvancedSettings from './features/AdvancedSettings.svelte';
   import Welcome from './features/Welcome.svelte';
   import NotFound from './features/NotFound.svelte';
   import SystemActivity from './features/SystemActivity.svelte';
+  import ActivityIndicator from './features/ActivityIndicator.svelte';
   import Editors from './features/Editors.svelte';
   import PictureViewer from './features/PictureViewer.svelte';
   import AppDock from './features/AppDock.svelte';
@@ -21,11 +23,14 @@
   import { installation, pwa, startPwa } from './features/pwa.svelte';
   const session = new Session();
   setContext(sessionKey, session);
-  const routes = { '/': Events, '/events': Events, '/events/new': Editors, '/events/:id/edit': Editors, '/events/:id': Events, '/labels': Labels, '/labels/new': Editors, '/labels/:id/edit': Editors, '/labels/:id': Labels, '/settings': Settings, '*': NotFound };
+  const routes = { '/': Events, '/events': Events, '/events/new': Editors, '/events/:id/edit': Editors, '/events/:id': Events, '/labels': Labels, '/labels/new': Editors, '/labels/:id/edit': Editors, '/labels/:id': Labels, '/settings': Settings, '/settings/advanced': AdvancedSettings, '/activity': SystemActivity, '*': NotFound };
   const eventListRoute = $derived(router.location === '/' || router.location === '/events');
+  const activityRoute = $derived(router.location === '/activity');
+  const advancedRoute = $derived(router.location === '/settings/advanced');
+  const settingsRoute = $derived(router.location === '/settings' || advancedRoute || activityRoute);
   const editorRoute = $derived(/^\/(events|labels)\/(new|[^/]+\/edit)$/.test(router.location));
   let previousArchive: FileSystemDirectoryHandle | null = null;
-  const section = $derived(router.location.startsWith('/labels') ? 'labels' : router.location === '/settings' ? 'settings' : 'events');
+  const section = $derived(router.location.startsWith('/labels') ? 'labels' : settingsRoute ? 'settings' : 'events');
   const recordId = $derived(router.params && !Array.isArray(router.params) ? router.params.id : undefined);
   const currentEvent = $derived(session.workspace.summary?.events.find(event => event.id.toLowerCase() === recordId?.toLowerCase()));
   const currentLabel = $derived(session.workspace.summary?.labels.find(label => labelKey(label.id) === recordId));
@@ -134,7 +139,10 @@
     if (!openEvent(href, anchor, () => push(href))) void push(href);
   }
   function dockAction() {
-    if (section === 'settings') void session.refresh();
+    if (section === 'settings') {
+      if (session.workspace.archive) void session.refresh();
+      else void session.workspace.choose();
+    }
     else if (section === 'labels') session.editLabel(currentLabel ?? null);
     else session.editEvent(currentEvent ?? null);
   }
@@ -253,15 +261,15 @@
 
 {#if import.meta.env.MODE === 'framing'}
   <main><h1>Limethat image framing harness</h1>{#await import('./dev/ImageFrameHarness.svelte') then { default: Harness }}<Harness />{/await}</main>
-{:else if !session.workspace.summary && !session.workspace.translationRecovery}
+{:else if !session.workspace.summary && !session.workspace.translationRecovery && !settingsRoute}
   <Welcome />
 {:else}
   <AppShell>
     {#snippet footer()}
-      {#if !editorRoute}<AppDock {section} showScrollTop label={section === 'settings' ? 'Refresh archive' : `${(section === 'labels' ? currentLabel : currentEvent) ? 'Edit' : 'Create'} ${section === 'labels' ? 'label' : 'event'}`} icon={section === 'settings' ? 'reset' : (section === 'labels' ? currentLabel : currentEvent) ? 'edit' : 'create'} disabled={section === 'settings' ? !!session.workspace.operation || session.pendingSaves.size > 0 || !session.workspace.capability.supported : !session.canEdit || (section === 'labels' ? !!currentLabel && session.labelSaving(labelKey(currentLabel.id)) : !!currentEvent && session.eventSaving(currentEvent.id))} onclick={dockAction} />{/if}
+      {#if !editorRoute}<AppDock {section} showScrollTop label={section === 'settings' ? session.workspace.archive ? 'Refresh archive' : 'Open archive' : `${(section === 'labels' ? currentLabel : currentEvent) ? 'Edit' : 'Create'} ${section === 'labels' ? 'label' : 'event'}`} icon={section === 'settings' ? session.workspace.archive ? 'reset' : 'folder' : (section === 'labels' ? currentLabel : currentEvent) ? 'edit' : 'create'} disabled={section === 'settings' ? !!session.workspace.operation || session.pendingSaves.size > 0 || !session.workspace.capability.supported : !session.canEdit || (section === 'labels' ? !!currentLabel && session.labelSaving(labelKey(currentLabel.id)) : !!currentEvent && session.eventSaving(currentEvent.id))} onclick={dockAction} />{/if}
     {/snippet}
     <div class="ui-stack">
-      {#if session.workspace.translationRecovery}
+      {#if session.workspace.translationRecovery && !activityRoute && !advancedRoute}
         <Settings />
       {:else}
         <div class="ui-route-views">
@@ -276,4 +284,4 @@
   </AppShell>
   <PictureViewer />
 {/if}
-{#if import.meta.env.MODE !== 'framing'}<SystemActivity />{/if}
+{#if import.meta.env.MODE !== 'framing'}<ActivityIndicator />{/if}
