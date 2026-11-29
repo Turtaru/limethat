@@ -13,11 +13,13 @@
 <script lang="ts">
   import type { HTMLAnchorAttributes } from 'svelte/elements';
   import type { Snippet } from 'svelte';
+  import RecordLock from './RecordLock.svelte';
 
   type Props = {
     href: string;
     title: string;
     titleTransitionName?: string;
+    locked?: boolean;
     date?: string;
     image?: string;
     picture?: Snippet;
@@ -28,7 +30,7 @@
     onclick?: HTMLAnchorAttributes['onclick'];
   };
 
-  let { href, title, titleTransitionName, date, image, picture, dateLabel, description, labels = [], locale = 'en', onclick }: Props = $props();
+  let { href, title, titleTransitionName, locked = false, date, image, picture, dateLabel, description, labels = [], locale = 'en', onclick }: Props = $props();
   const parsed = $derived(date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T12:00:00`) : null);
   const day = $derived(parsed && !Number.isNaN(parsed.getTime()) ? parsed : null);
   const formatter = $derived(dateFormatters(locale));
@@ -36,7 +38,7 @@
 </script>
 
 <article class="ui-event-card">
-  <a class="ui-event-card__link" {href} {onclick} aria-label={`${title}, ${dateLabel ?? fullDate}`}>
+  <a class="ui-event-card__link" {href} {onclick} aria-label={`${title}, ${dateLabel ?? fullDate}${locked ? ', changes pending; editing locked' : ''}`}>
     {#if picture || image}
       <div class="ui-event-card__media">
         {#if picture}{@render picture()}{:else if image}<img class="ui-event-card__image" src={image} alt="" loading="lazy">{/if}
@@ -53,7 +55,7 @@
       {/if}
       <div class="ui-event-card__content">
         {#if labels.length}<p class="ui-event-card__labels">{labels.join(' · ')}</p>{/if}
-        <h2 class="ui-event-card__title" style:view-transition-name={titleTransitionName ?? 'none'}>{title}</h2>
+        <h2 class="ui-event-card__title" style:view-transition-name={titleTransitionName ?? 'none'}>{title} {#if locked}<RecordLock />{/if}</h2>
       </div>
     </div>
     {#if description?.trim()}

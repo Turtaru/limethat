@@ -21,11 +21,11 @@ Invalidation forces metadata revalidation, not content hashing. Same-size/same-t
 
 ## Saving
 
-`Session` owns an in-memory queue of submitted event and label saves, including their picture imports. Navigation does not cancel a save. The submitted fields and picture frames are captured before enqueueing; filesystem jobs run one at a time through the existing verification and conflict checks.
+`Session` owns an in-memory queue of submitted event and label saves and deletes, including picture imports for saves. Delete confirmation closes immediately and returns to the list; progress and failures appear in System activity. Navigation does not cancel a job. The submitted fields and picture frames are captured before enqueueing; filesystem jobs run one at a time through the existing verification and conflict checks.
 
-Pending records cannot be edited again. Label renames also lock events using that label because their embedded tags are rewritten. Other records remain editable and their saves join the queue. Archive maintenance, deletion, switching folders, and app updates wait for the queue to finish.
+Pending records cannot be edited or deleted again. Label renames and deletes also lock events using that label because their embedded tags are rewritten. Locked records show a lock with an accessible explanation in lists and detail views. Other records remain editable and their saves or deletes join the queue. Archive maintenance, switching folders, and app updates wait for the queue to finish.
 
-Drafts remain in the session until the write succeeds. Failed jobs keep their drafts and show a recovery link across routes. A write that succeeds but fails its refresh is not offered for retry. Earlier successful label rewrites can rebase an existing event draft's source; external changes still fail source checks.
+Drafts remain in the session until the write succeeds. Failed jobs keep their drafts and show a recovery link across routes. A write that succeeds but fails its refresh is not offered for retry. Earlier successful label rewrites can rebase an existing event draft's source; external changes still fail source checks. Successful label deletion also removes that label from retained and queued event drafts so later saves cannot restore it.
 
 The queue is not persisted in IndexedDB. Keep the tab open until pending saves finish; the existing close/reload warning also covers queued drafts. IndexedDB snapshots remain disposable caches, not an outbox.
 

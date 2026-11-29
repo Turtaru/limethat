@@ -32,7 +32,7 @@ export class Session {
   reviewRequired = $state(false);
   savedRefreshError = $state.raw<ArchiveFailure | null>(null);
   get draftCount() {
-    return [...this.eventDrafts, ...this.labelDrafts].filter(([key, draft]) => draft.dirty || this.pendingSaves.has(key) || this.saveErrors.has(key)).length;
+    return new Set([...this.pendingSaves.keys(), ...[...this.eventDrafts, ...this.labelDrafts].filter(([key, draft]) => draft.dirty || this.saveErrors.has(key)).map(([key]) => key)]).size;
   }
   readonly eventDrafts = new SvelteMap<string, EventPageDraft>();
   readonly labelDrafts = new SvelteMap<string, LabelPageDraft>();
@@ -43,31 +43,32 @@ export class Session {
   viewer = $state<{ name: string; alt: string; section?: 'events' | 'labels' } | null>(null);
   get canEdit() { return this.workspace.state === 'ready' && !this.workspace.snapshotStatus && !this.workspace.translationRecovery && (!this.workspace.operation || this.pendingSaves.size > 0) && !this.reviewRequired && !pwa.activating; }
   get canWrite() { return this.canEdit && !this.workspace.operation && !this.pendingSaves.size; }
-  eventSaving(id: string) {
-    const event = this.workspace.summary?.events.find(event => event.id.toLowerCase() === id.toLowerCase());
-    return [...this.pendingSaves.values()].some(save => save.eventIds.includes(id.toLowerCase()) || (save.rewritesEvents && event?.tags.some(tag => tag.id === save.labelId)));
+  eventSaving(id: string, event?: ArchiveEvent) {
+    return [...this.pendingSaves.values()].some(save => save.eventIds.includes(id.toLowerCase()) || (save.rewritesEvents &&
+      (event ?? this.workspace.summary?.events.find(item => item.id.toLowerCase() === id.toLowerCase()))?.tags.some(tag => tag.id === save.labelId)));
   }
   labelSaving(id: string) { return [...this.pendingSaves.values()].some(save => save.labelId === id); }
   editEvent(event: ArchiveEvent | null) { if (this.canEdit && (!event || !this.eventSaving(event.id))) void push(event ? `${eventHref(event.id)}/edit` : '/events/new'); }
   editLabel(label: Label | null) { if (this.canEdit && (!label || !this.labelSaving(labelKey(label.id)))) void push(label ? `${labelHref(labelKey(label.id))}/edit` : '/labels/new'); }
 
-  /** Owns in-memory save jobs across route changes; one job includes its picture imports and verified record write. */
-  private enqueueSave(key: string, page: EventPageDraft | LabelPageDraft, pending: { title: string; eventIds: string[]; labelId?: string; rewritesEvents?: boolean }, save: () => Promise<void>) {
+  /** Owns in-memory save and delete jobs across route changes; each job includes all imports and verified filesystem changes. */
+  private enqueueSave(key: string, page: EventPageDraft | LabelPageDraft | null, pending: { title: string; eventIds: string[]; labelId?: string; rewritesEvents?: boolean }, save: () => Promise<void>) {
     this.saveErrors.delete(key);
     this.pendingSaves.set(key, pending);
-    const activityId = this.activity.add(`Saving ${pending.title}`, 'info', 'running');
+    const activityId = this.activity.add(`${page ? 'Saving' : 'Deleting'} ${pending.title}`, 'info', 'running');
     this.saveTail = this.saveTail.then(async () => {
       let started = false;
       try {
-        if (!this.canEdit || page.blocked) throw new Error('Reconnect or refresh before saving.');
+        if (!this.canEdit || page?.blocked) throw new Error('Reconnect or refresh before saving.');
         started = true;
         await save();
         this.discardDraft(key);
         this.activity.finish(activityId);
       } catch (cause) {
-        if (started && this.reviewRequired) page.blocked = true;
+        if (started && this.reviewRequired && page) page.blocked = true;
         const message = cause instanceof Error ? cause.message : 'Could not save changes.';
-        this.saveErrors.set(key, message);
+        if (page) this.saveErrors.set(key, message);
+        else this.notify(`Delete failed: ${message}`, 'error');
         this.activity.finish(activityId, message);
       } finally { this.pendingSaves.delete(key); }
     });
@@ -84,6 +85,7 @@ export class Session {
     }
     if (Object.keys(fieldErrors).length) throw Object.assign(new Error('Check the date fields.'), { fieldErrors });
     const draft = { ...value, labelIds: [...value.labelIds], pictures: [...value.pictures], removedPictureIds: [...value.removedPictureIds] };
+    const knownLabels = new Set(this.workspace.summary!.labels.map(label => labelKey(label.id)));
     const frames = $state.snapshot(page.frames);
     const pictureFrames = draft.pictures.map(file => ({ ...page.pictures.frame(file) }));
     this.enqueueSave(key, page, { title: `Event: ${draft.title}`, eventIds: page.original ? [page.original.id.toLowerCase()] : [] }, async () => {
@@ -93,6 +95,7 @@ export class Session {
       // Rebase only our label rewrites; external changes must still fail the archive's source comparison.
       const original = page.original ? this.eventRebases.get(page.original.source) ?? page.original : null;
       if (original && !summary.events.some(event => event.id.toLowerCase() === original!.id.toLowerCase())) throw new Error('Event no longer exists. Refresh before saving.');
+      draft.labelIds = draft.labelIds.filter(id => !knownLabels.has(id) || summary.labels.some(label => labelKey(label.id) === id));
       const complete = eventDraft(draft, original ?? null, summary, imported);
       complete.frames = frames;
       imported.forEach((name, index) => { complete.frames![name] = pictureFrames[index]; });
@@ -118,16 +121,44 @@ export class Session {
       const outcome = await (id !== undefined ? this.workspace.updateLabel(id, complete) : this.workspace.createLabel(complete));
       this.result(outcome);
       if (id !== undefined && original?.title !== draft.name && outcome.status === 'saved' && outcome.refresh === 'ready') {
-        for (const event of before.events.filter(event => event.tags.some(tag => tag.id === id))) {
-          const updated = this.workspace.summary!.events.find(item => item.id === event.id);
-          const tags = event.tags.map(tag => tag.id === id ? { ...tag, title: draft.name.trim() } : tag);
-          if (updated && updated.source !== event.source && updated.source === updateMetadata(event, { tags })) {
-            for (const [source, previous] of this.eventRebases) {
-              if (previous.source === event.source) this.eventRebases.set(source, updated);
-            }
-            this.eventRebases.set(event.source, updated);
-          }
+        this.rebaseLabelEvents(before.events, id, draft.name.trim());
+      }
+    });
+  }
+
+  private rebaseLabelEvents(events: ArchiveEvent[], id: string, title: string | null) {
+    for (const event of events.filter(event => event.tags.some(tag => tag.id === id))) {
+      const updated = this.workspace.summary!.events.find(item => item.id === event.id);
+      const tags = event.tags.flatMap(tag => tag.id !== id ? [tag] : title === null ? [] : [{ ...tag, title }]);
+      if (updated && updated.source !== event.source && updated.source === updateMetadata(event, { tags })) {
+        for (const [source, previous] of this.eventRebases) {
+          if (previous.source === event.source) this.eventRebases.set(source, updated);
         }
+        this.eventRebases.set(event.source, updated);
+      }
+    }
+  }
+
+  deleteEvent(event: ArchiveEvent) {
+    if (!this.canEdit || this.eventSaving(event.id)) throw new Error('Reconnect or wait for this event to finish saving.');
+    this.enqueueSave(`/events/${event.id}`, null, { title: `Event: ${event.title}`, eventIds: [event.id.toLowerCase()] }, async () => {
+      const original = this.eventRebases.get(event.source) ?? event;
+      this.result(await this.workspace.deleteEvent(original), 'Event deleted.');
+      this.discardDraft(`${eventHref(event.id).slice(1)}/edit`);
+    });
+  }
+
+  deleteLabel(label: Label) {
+    const id = labelKey(label.id);
+    if (!this.canEdit || this.labelSaving(id)) throw new Error('Reconnect or wait for this label to finish saving.');
+    this.enqueueSave(`/labels/${id}`, null, { title: `Label: ${label.title}`, eventIds: [], labelId: id, rewritesEvents: true }, async () => {
+      const before = this.workspace.summary!;
+      const outcome = await this.workspace.deleteLabel(id);
+      this.result(outcome, 'Label deleted.');
+      this.discardDraft(`${labelHref(id).slice(1)}/edit`);
+      if (outcome.status === 'saved' && outcome.refresh === 'ready') {
+        this.rebaseLabelEvents(before.events, id, null);
+        for (const page of this.eventDrafts.values()) page.value.labelIds = page.value.labelIds.filter(value => value !== id);
       }
     });
   }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ActivityGrid, EventCard } from '../lib/ui-kit';
+  import { useSession } from './session.svelte';
   import { photoNames } from '../lib/archive-format';
   import type { ArchiveEvent } from '../lib/archive-format';
   import ArchivePicture from './ArchivePicture.svelte';
@@ -7,6 +8,7 @@
   import { eventHref, eventDates, dateLabel, description, timelineGroups } from './models';
   import { activityCounts, activityDays, activityTarget } from './activity';
   let { events, showActivity = false, picturesActive = true }: { events: ArchiveEvent[]; showActivity?: boolean; picturesActive?: boolean } = $props();
+  const session = useSession();
   const instanceId = $props.id();
   const idPrefix = $derived(showActivity ? '' : `${instanceId}-`);
   const counts = $derived(activityCounts(showActivity ? events : []));
@@ -41,7 +43,7 @@
           {@const transitioning = picturesActive && eventPhotoTransition.kind === 'event' && !!eventPhotoTransition.file && eventPhotoTransition.returning && eventPhotoTransition.eventId === event.id}
           <li id={`${idPrefix}event-${event.id}`} tabindex="-1">
             {#snippet image()}<ArchivePicture name={photo} alt={event.title} frame={event.frames[photo]} active={picturesActive} transitionName={transitioning ? 'event-photo' : undefined} onready={transitioning ? eventPhotoTransition.ready ?? undefined : undefined} />{/snippet}
-            <EventCard href={eventHref(event.id)} title={event.title} titleTransitionName={picturesActive && eventPhotoTransition.kind === 'event' && eventPhotoTransition.eventId === event.id ? 'event-title' : undefined} date={event.startDate ?? undefined} dateLabel={eventDates(event)} description={description(event.body)} labels={event.tags.map(tag => tag.title)} picture={photo ? image : undefined} />
+            <EventCard locked={session.eventSaving(event.id, event)} href={eventHref(event.id)} title={event.title} titleTransitionName={picturesActive && eventPhotoTransition.kind === 'event' && eventPhotoTransition.eventId === event.id ? 'event-title' : undefined} date={event.startDate ?? undefined} dateLabel={eventDates(event)} description={description(event.body)} labels={event.tags.map(tag => tag.title)} picture={photo ? image : undefined} />
           </li>
         {/each}
       </ol>

@@ -39,7 +39,7 @@
           {@const transitioning = selected && !!eventPhotoTransition.file && eventPhotoTransition.returning}
           <li id={`label-${labelKey(item.id)}`}>
             {#snippet image()}{#if name}<ArchivePicture {name} alt={item.title} frame={item.picture_frame} {active} transitionName={transitioning ? 'event-photo' : undefined} onready={transitioning ? eventPhotoTransition.ready ?? undefined : undefined} />{/if}{/snippet}
-            <LabelRow name={item.title} count={summary ? labelCount(summary, labelKey(item.id)) : 0} href={labelHref(labelKey(item.id))} picture={name ? image : undefined} titleTransitionName={selected ? 'event-title' : undefined} />
+            <LabelRow locked={session.labelSaving(labelKey(item.id))} name={item.title} count={summary ? labelCount(summary, labelKey(item.id)) : 0} href={labelHref(labelKey(item.id))} picture={name ? image : undefined} titleTransitionName={selected ? 'event-title' : undefined} />
           </li>
         {:else}<li><p class="ui-empty">No matching labels.</p></li>{/each}
       </ul>

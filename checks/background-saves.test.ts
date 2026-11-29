@@ -266,6 +266,120 @@ test('a committed save with a failed refresh discards its draft and never offers
   assert.equal(session.canEdit, false);
 });
 
+test('label deletion runs in the shared queue, locks affected records, and preserves editable event drafts', async () => {
+  const { archive, session, events, keys, pages } = await fixture();
+  const blocked = gate();
+  const remove = archive.deleteLabel.bind(archive);
+  let started = false;
+  archive.deleteLabel = async (summary, id) => { started = true; await blocked.promise; return remove(summary, id); };
+  session.deleteLabel(session.workspace.summary!.labels[0]);
+  await waitFor(() => started);
+  assert.equal(session.canEdit, true);
+  assert.equal(session.canWrite, false);
+  assert.ok(session.draftCount > 0);
+  assert.equal(session.labelSaving('1'), true);
+  for (const event of events) assert.equal(session.eventSaving(event.id), event.tags.length > 0);
+  assert.throws(() => session.deleteLabel(session.workspace.summary!.labels[0]), /finish saving/);
+  const unaffected = events.findIndex(event => !event.tags.length);
+  session.saveEvent(keys[unaffected], pages[unaffected], { ...pages[unaffected].value, title: 'Queued during delete' });
+  const newPage = session.eventDraft('/events/new', null);
+  session.saveEvent('/events/new', newPage, { ...newPage.value, title: 'Created during delete', labelIds: ['1'] });
+  await session.disconnect();
+  assert.equal(session.workspace.archive, archive);
+  blocked.release();
+  await finish(session);
+  assert.equal(session.workspace.summary!.labels.length, 0);
+  assert.deepEqual(session.workspace.summary!.events.find(event => event.title === 'Created during delete')!.tags, []);
+  const affected = events.findIndex(event => event.tags.length > 0);
+  assert.deepEqual(pages[affected].value.labelIds, []);
+  session.saveEvent(keys[affected], pages[affected], { ...pages[affected].value, title: 'Edited after delete' });
+  await finish(session);
+  assert.equal(session.saveErrors.size, 0);
+  assert.deepEqual(session.workspace.summary!.events.find(event => event.id === events[affected].id)!.tags, []);
+  assert.ok(session.activity.entries.some(entry => entry.message.startsWith('Deleting Label:') && entry.status === 'complete'));
+});
+
+test('event deletion queues behind unrelated saves and locks only its own record', async () => {
+  const { root, archive, session, events, keys, pages } = await fixture();
+  const blocked = gate();
+  const update = archive.updateEvent.bind(archive);
+  let started = false;
+  archive.updateEvent = async (event, draft) => { started = true; await blocked.promise; return update(event, draft); };
+  session.saveEvent(keys[0], pages[0], { ...pages[0].value, title: 'First save' });
+  session.deleteEvent(events[1]);
+  await waitFor(() => started);
+  assert.equal(session.canEdit, true);
+  assert.equal(session.eventSaving(events[1].id), true);
+  assert.equal(session.eventSaving(events[2].id), false);
+  assert.throws(() => session.deleteEvent(events[1]), /finish saving/);
+  blocked.release();
+  await finish(session);
+  assert.equal(session.workspace.summary!.events.some(event => event.id === events[1].id), false);
+  assert.equal(session.eventDrafts.has(keys[1]), false);
+  assert.equal(session.saveErrors.size, 0);
+  await assert.rejects(root.text(`moments/${events[1].filename}`), { name: 'NotFoundError' });
+});
+
+test('failed background deletes report errors without inventing a saved draft', async () => {
+  const { root, session, events } = await fixture();
+  await root.put(`moments/${events[0].filename}`, events[0].source + '\nExternal change');
+  session.deleteEvent(events[0]);
+  await finish(session);
+  assert.match(session.notice, /Delete failed:.*changed outside/);
+  assert.equal(session.saveErrors.size, 0);
+  assert.equal(session.canEdit, false);
+  assert.match(await root.text(`moments/${events[0].filename}`), /External change/);
+});
+
+test('a committed delete with a failed refresh reports success without repeating deletion', async () => {
+  const { archive, session, events } = await fixture();
+  archive.refresh = async () => { throw new Error('Refresh unavailable'); };
+  session.deleteEvent(events[0]);
+  await finish(session);
+  assert.match(session.notice, /Saved, but refreshing failed/);
+  assert.equal(session.saveErrors.size, 0);
+  assert.equal(session.eventSaving(events[0].id), false);
+  assert.equal(session.canEdit, false);
+});
+
+test('partial label deletion blocks later queued writes and reports recovery without retrying', async () => {
+  const { root, session, events, keys, pages } = await fixture();
+  const affected = events.find(event => event.tags.length > 0)!;
+  root.control.fail = `moments/${affected.filename}`;
+  session.deleteLabel(session.workspace.summary!.labels[0]);
+  const unaffected = events.findIndex(event => !event.tags.length);
+  session.saveEvent(keys[unaffected], pages[unaffected], { ...pages[unaffected].value, title: 'Must not write' });
+  await finish(session);
+  assert.equal(session.reviewRequired, true);
+  assert.equal(session.canEdit, false);
+  assert.match(session.saveErrors.get(keys[unaffected])!, /Reconnect or refresh/);
+  assert.equal(await root.text(`moments/${events[unaffected].filename}`), events[unaffected].source);
+  assert.equal(session.workspace.error?.code, 'partial-change');
+  assert.ok(session.activity.entries.some(entry => entry.status === 'failed' && entry.message.startsWith('Deleting Label:')));
+});
+
+test('pending records expose accessible locks in cards and detail views without blocking unrelated deletes', async () => {
+  const { session, events } = await fixture();
+  const { sessionKey } = await server.ssrLoadModule('/src/features/session.svelte.ts');
+  const { render } = await server.ssrLoadModule('svelte/server');
+  const context = new Map([[sessionKey, session]]);
+  session.pendingSaves.set('/labels/1', { title: 'Label: Family', eventIds: [], labelId: '1', rewritesEvents: true });
+  const { default: Timeline } = await server.ssrLoadModule('/src/features/Timeline.svelte');
+  const timeline = render(Timeline, { props: { events }, context }).body;
+  assert.equal((timeline.match(/aria-label="Changes pending; editing locked"/g) ?? []).length, 2);
+  const { default: Labels } = await server.ssrLoadModule('/src/features/Labels.svelte');
+  const label = render(Labels, { props: { params: { id: '1' } }, context }).body;
+  assert.match(label, /aria-label="Changes pending; editing locked"/);
+  assert.match(label, /<button[^>]*disabled[^>]*>(?:<!--.*?-->)*Delete/);
+  const { default: Events } = await server.ssrLoadModule('/src/features/Events.svelte');
+  const unaffected = events.find(event => !event.tags.length)!;
+  const event = render(Events, { props: { params: { id: unaffected.id } }, context }).body;
+  assert.doesNotMatch(event, /aria-label="Changes pending; editing locked"/);
+  assert.doesNotMatch(event, /<button[^>]*disabled[^>]*>(?:<!--.*?-->)*Delete/);
+  const { default: LabelRow } = await server.ssrLoadModule('/src/lib/ui-kit/ui/LabelRow.svelte');
+  assert.match(render(LabelRow, { props: { href: '#/labels/1', name: 'Family', count: 2, locked: true } }).body, /aria-label="Changes pending; editing locked"/);
+});
+
 test('invalid dates are rejected before a save is enqueued', async () => {
   const { session, keys, pages } = await fixture();
   assert.throws(() => session.saveEvent(keys[0], pages[0], { ...pages[0].value, date: '2026-02-30' }), /Check the date/);
