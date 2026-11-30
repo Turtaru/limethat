@@ -1,11 +1,11 @@
 <script lang="ts">
   import { replace } from 'svelte-spa-router';
-  import { Button, Dialog, LabelLink, PageHeading } from '../lib/ui-kit';
-  import { photoNames } from '../lib/archive-format';
+  import { BackLink, Button, Dialog, LabelLink, PageHeading } from '../lib/ui-kit';
+  import { labelKey, photoNames } from '../lib/archive-format';
   import { useSession } from './session.svelte';
   import Connection from './Connection.svelte';
   import RecordLock from '../lib/ui-kit/ui/RecordLock.svelte';
-  import { description, eventDates, labelHref } from './models';
+  import { description, eventDates, labelHref, pictureName } from './models';
   import ArchivePicture from './ArchivePicture.svelte';
   import Markdown from '../lib/ui-kit/ui/Markdown.svelte';
   import { eventPhotoTransition } from './event-photo-transition.svelte';
@@ -29,7 +29,7 @@
 
 {#if params.id}
   <div class="ui-stack">
-    <div class="ui-detail-toolbar"><a class="ui-button" href={session.navigation.origin(`#/events/${encodeURIComponent(params.id)}`, '#/events')} data-restore-event-list>← Back</a>{#if event}<Button variant="quiet" class="ui-delete-action" disabled={!session.canEdit || locked} onclick={() => { confirmDelete = true; error = ''; }}>Delete</Button>{/if}</div>
+    <div class="ui-detail-toolbar"><BackLink href={session.navigation.origin(`#/events/${encodeURIComponent(params.id)}`, '#/events')} data-restore-event-list />{#if event}<Button variant="quiet" class="ui-delete-action" disabled={!session.canEdit || locked} onclick={() => { confirmDelete = true; error = ''; }}>Delete</Button>{/if}</div>
     {#if event}
       <div class="ui-detail-layout">
         <div class="ui-stack ui-detail-media">
@@ -39,7 +39,14 @@
           {/each}
           <section class="ui-detail-field" aria-label="Labels">
             <h2 class="ui-section-label">Labels</h2>
-            <div class="ui-cluster">{#each event.tags as tag}<LabelLink name={tag.title} href={labelHref(tag.id)} />{/each}</div>
+            <div class="ui-cluster">
+              {#each event.tags as tag}
+                {@const label = summary?.labels.find(item => labelKey(item.id) === tag.id)}
+                {@const name = pictureName(label?.picture)}
+                {#snippet image()}{#if name}<ArchivePicture {name} alt="" frame={label?.picture_frame} />{/if}{/snippet}
+                <LabelLink name={tag.title} href={labelHref(tag.id)} picture={name ? image : undefined} />
+              {/each}
+            </div>
           </section>
         </div>
         <div class="ui-stack ui-detail-content">

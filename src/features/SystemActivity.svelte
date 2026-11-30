@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PageHeading } from '../lib/ui-kit';
+  import { BackLink, PageHeading } from '../lib/ui-kit';
   import { activityProgress, operationMessage } from '../lib/system-activity.svelte';
   import { useSession } from './session.svelte';
   import { installation, pwa } from './pwa.svelte';
@@ -14,7 +14,7 @@
 </script>
 
 <div class="ui-activity-screen ui-stack">
-  <div class="ui-detail-toolbar"><a class="ui-button" href={session.navigation.origin('#/activity', '#/settings')}>← Back</a></div>
+  <div class="ui-detail-toolbar"><BackLink href={session.navigation.origin('#/activity', '#/settings')} /></div>
   <PageHeading title="System activity" />
   <div class="ui-activity-current ui-stack">
     <p class:ui-muted={!busy}>{currentMessage}</p>

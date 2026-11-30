@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, PageHeading } from '../lib/ui-kit';
+  import { BackLink, Button, PageHeading } from '../lib/ui-kit';
   import { useSession } from './session.svelte';
   import { pwa } from './pwa.svelte';
   import ArchiveRecovery from './ArchiveRecovery.svelte';
@@ -40,7 +40,7 @@
 </script>
 
 <div class="ui-settings ui-stack">
-  <div class="ui-detail-toolbar"><a class="ui-button" href={session.navigation.origin('#/settings/advanced', '#/settings')}>← Back</a></div>
+  <div class="ui-detail-toolbar"><BackLink href={session.navigation.origin('#/settings/advanced', '#/settings')} /></div>
   <PageHeading title="Advanced" />
   <ArchiveRecovery />
   <div class="ui-settings-tools ui-stack">

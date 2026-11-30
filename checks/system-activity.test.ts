@@ -88,7 +88,7 @@ test('activity page shows history without duplicated archive management or discl
   session.activity.finish(id);
   const body = render(ActivityScreen, { context: new Map([[sessionKey, session]]) }).body;
   assert.match(body, /<h1[^>]*>System activity/);
-  assert.match(body, /<a[^>]*class="ui-button"[^>]*href="#\/settings"[^>]*>← Back/);
+  assert.match(body, /<a(?=[^>]*class="ui-back-link\b)(?=[^>]*href="#\/settings")[^>]*>/);
   assert.doesNotMatch(body, /<dialog|ui-activity-button/);
   assert.match(body, /No activity running/);
   assert.match(body, /Checking archive/);

@@ -59,7 +59,7 @@ test('Advanced renders maintenance, migration, and diagnostics as static section
   session.workspace.summary!.events.push(event);
   const body = markup(session, AdvancedSettings);
   assert.match(body, /<h1[^>]*>Advanced/);
-  assert.match(body, /<a[^>]*class="ui-button"[^>]*href="#\/settings"[^>]*>← Back/);
+  assert.match(body, /<a(?=[^>]*class="ui-back-link\b)(?=[^>]*href="#\/settings")[^>]*>/);
   assert.match(body, /Device storage/);
   assert.match(body, /Clear event cache/);
   assert.match(body, /Clear picture cache/);

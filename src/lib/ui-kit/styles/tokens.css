@@ -1,10 +1,10 @@
 :root {
   color-scheme: dark;
-  --bg: #171b18;
-  --panel: #222823;
-  --ink: #f0f2e9;
-  --muted: #a6afa5;
-  --line: #394138;
+  --bg: #191a1b;
+  --panel: #242628;
+  --ink: #f3f3ef;
+  --muted: #b2b5b7;
+  --line: #707678;
   --accent: #c8df9a;
   --danger: #f3a49a;
   --scrim: #000b;
@@ -27,6 +27,7 @@
   --control-size: 3rem;
   --content-width: 62.5rem;
   --dock-width: 28rem;
+  --dock-surface-opacity: 72%;
   --page-gutter: 1rem;
   --dock-clearance: calc(110px + env(safe-area-inset-bottom));
   --motion-duration: 220ms;
@@ -34,13 +35,14 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #eff3ed;
+  --bg: #f3f4f2;
   --panel: #fff;
-  --ink: #232b24;
-  --muted: #626e61;
-  --line: #d4dbcf;
-  --accent: #24743e;
+  --ink: #252729;
+  --muted: #606568;
+  --line: #858b86;
+  --accent: #4f681f;
   --danger: #a23227;
+  --dock-surface-opacity: 78%;
 }
 
 @media (min-width: 37.5rem) {

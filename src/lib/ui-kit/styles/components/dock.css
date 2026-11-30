@@ -10,9 +10,10 @@
   width: calc(100% - 2 * var(--page-gutter));
   max-width: var(--dock-width);
 }
-.ui-dock .ui-navigation { flex: 1; min-width: 0; gap: 2px; padding: 2px; border-radius: 2rem; }
-.ui-dock .ui-navigation__link { padding: .375rem; line-height: 1.25rem; }
-.ui-dock__action { appearance: none; display: grid; place-items: center; flex-shrink: 0; width: 3.125rem; height: 3.125rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--ink); }
+.ui-dock .ui-navigation { flex: 1; min-width: 0; gap: 2px; padding: 2px; border-radius: 2rem; border-color: transparent; }
+.ui-dock .ui-navigation__indicator { border-color: transparent; background: color-mix(in oklab, var(--accent) 22%, var(--panel)); }
+.ui-dock .ui-navigation__link { padding: .375rem; line-height: 1.25rem; color: var(--ink); }
+.ui-dock__action { appearance: none; display: grid; place-items: center; flex-shrink: 0; width: 3.125rem; height: 3.125rem; padding: 0; border: 1px solid transparent; border-radius: 50%; background: var(--panel); color: var(--ink); }
 .ui-dock__top { position: absolute; bottom: calc(100% + .75rem); left: 50%; transform: translateX(-50%); }
 .ui-shell:has(.ui-shell__footer .ui-dock) { padding-bottom: calc(var(--dock-clearance) + 2rem); }
 .ui-dock__action svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -20,10 +21,10 @@
 .ui-dock__action { transition: border-color var(--motion-duration), color var(--motion-duration); }
 @supports ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {
   /* Keep the standard declaration last so the CSS optimizer retains it. */
-  .ui-dock .ui-navigation, .ui-dock__action { background: color-mix(in srgb, var(--panel) 65%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .ui-dock .ui-navigation, .ui-dock__action { background: color-mix(in oklab, var(--panel) var(--dock-surface-opacity), transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 }
 @media (hover: hover) and (pointer: fine) {
-  .ui-dock__action:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+  .ui-dock__action:not(:disabled):hover { color: var(--accent); }
 }
 body:has(dialog[open]) .ui-shell__footer > .ui-dock,
 body:has(dialog[open]) .ui-editor-page > .ui-dock,

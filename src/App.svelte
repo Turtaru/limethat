@@ -214,7 +214,7 @@
   });
   $effect(() => {
     document.documentElement.dataset.theme = session.theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', session.theme === 'light' ? '#eff3ed' : '#171b18');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', session.theme === 'light' ? '#f3f4f2' : '#191a1b');
   });
   $effect(() => {
     const archive = session.workspace.archive;

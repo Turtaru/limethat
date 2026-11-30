@@ -1,5 +1,6 @@
 export { default as AppShell } from './ui/AppShell.svelte';
 export { default as Button } from './ui/Button.svelte';
+export { default as BackLink } from './ui/BackLink.svelte';
 export { default as Field } from './ui/Field.svelte';
 export { default as PageHeading } from './ui/PageHeading.svelte';
 export { default as ResultCount } from './ui/ResultCount.svelte';

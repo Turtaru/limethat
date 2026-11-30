@@ -1,6 +1,6 @@
 <script lang="ts">
   import { replace } from 'svelte-spa-router';
-  import { Button, Dialog, PageHeading } from '../lib/ui-kit';
+  import { BackLink, Button, Dialog, PageHeading } from '../lib/ui-kit';
   import { eventPhotoTransition } from './event-photo-transition.svelte';
   import { labelKey } from '../lib/archive-format';
   import { useSession } from './session.svelte';
@@ -28,7 +28,7 @@
 </script>
 {#if params.id}
   <div class="ui-stack">
-    <div class="ui-detail-toolbar"><a class="ui-button" href={session.navigation.origin(`#/labels/${encodeURIComponent(params.id)}`, '#/labels')} data-restore-label-list>← Back</a>{#if label}<Button variant="quiet" class="ui-delete-action" disabled={!session.canEdit || locked} onclick={() => { error = ''; confirmDelete = true; }}>Delete</Button>{/if}</div>
+    <div class="ui-detail-toolbar"><BackLink href={session.navigation.origin(`#/labels/${encodeURIComponent(params.id)}`, '#/labels')} data-restore-label-list />{#if label}<Button variant="quiet" class="ui-delete-action" disabled={!session.canEdit || locked} onclick={() => { error = ''; confirmDelete = true; }}>Delete</Button>{/if}</div>
     {#if label}
       {@const name = pictureName(label.picture)}
       {@const selected = eventPhotoTransition.kind === 'label' && eventPhotoTransition.eventId === labelKey(label.id)}

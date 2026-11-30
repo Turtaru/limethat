@@ -5,9 +5,11 @@
 .ui-label-row__info { flex: 1; min-width: 0; }
 .ui-label-row__title { display: block; font-size: 1.375rem; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .ui-label-row__count { display: block; margin-top: var(--space-1); color: var(--muted); font-size: .875rem; }
-.ui-label-link { display: inline-flex; align-items: center; min-width: var(--target-size); min-height: var(--target-size); max-width: 100%; padding: .1875rem .5rem; border: 1px solid var(--line); border-radius: var(--radius-button); color: var(--muted); font-size: .8125rem; text-decoration: none; }
-.ui-label-link > span { overflow-wrap: anywhere; }
-.ui-label-link:focus-visible { color: var(--accent); border-color: var(--accent); }
+.ui-label-link { display: inline-flex; align-items: center; gap: var(--space-2); min-width: var(--target-size); min-height: var(--target-size); max-width: 100%; padding: .375rem .625rem .375rem .375rem; border: 1px solid transparent; border-radius: var(--radius-button); background: var(--panel); color: var(--ink); font-size: .8125rem; text-decoration: none; }
+.ui-label-link > span { min-width: 0; overflow-wrap: anywhere; }
+.ui-label-link__symbol { display: grid; place-items: center; flex-shrink: 0; width: 1.5rem; height: 1.5rem; border-radius: 50%; overflow: hidden; background: var(--bg); color: var(--accent); font-size: 1rem; }
+.ui-label-link__symbol .ui-archive-picture { width: calc(100% * 4 / 3); border-radius: 0; }
+.ui-label-link:focus-visible { color: var(--accent); outline: 2px solid var(--accent); outline-offset: 3px; }
 .ui-selected-label { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; padding-left: .625rem; border: 1px solid var(--line); border-radius: var(--radius-button); font-size: .875rem; }
 .ui-selected-label > span { min-width: 0; overflow-wrap: anywhere; }
 .ui-selected-label button { appearance: none; min-height: var(--target-size); padding: var(--space-2); border: 0; border-left: 1px solid var(--line); border-radius: 0 var(--radius-button) var(--radius-button) 0; color: var(--muted); background: transparent; font: inherit; font-size: .75rem; }
@@ -28,8 +30,7 @@
   .ui-label-row:hover .ui-label-row__symbol { border-color: var(--accent); }
   .ui-label-link:hover {
     color: var(--accent);
-    border-color: var(--accent);
-    background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+    background-color: color-mix(in srgb, var(--accent) 10%, var(--panel));
   }
   .ui-selected-label button:not(:disabled):not([aria-disabled='true']):hover {
     color: var(--danger);
